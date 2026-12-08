@@ -21,12 +21,24 @@ import java.util.*;
 public class TrackInformation {
     public static GlobalRailwayManager railway = Create.RAILWAYS;
     private static final int DEPARTURES_PER_STATION = 5;
+    /** Trains whose last snapshot failed, so each failure is logged once instead of every few ticks. */
+    private static final Set<UUID> failingTrains = new HashSet<>();
 
     public static List<TrainData> GetTrainData(MinecraftServer server, DataOptions options) {
         List<TrainData> data = new ArrayList<>();
         for (Train train : railway.trains.values()) {
-            data.add(new TrainData(train, server, options));
+            // A train can briefly be in an incomplete state, e.g. a carriage whose travelling
+            // points have no track nodes yet. Skip only that train for this snapshot, so one
+            // such train does not freeze the data of all the others.
+            try {
+                data.add(new TrainData(train, server, options));
+                failingTrains.remove(train.id);
+            } catch (RuntimeException e) {
+                if (failingTrains.add(train.id))
+                    CreateTrainWebAPIMod.LOGGER.warn("Skipping train {} ({}) in this update", train.name.getString(), train.id, e);
+            }
         }
+        failingTrains.retainAll(railway.trains.keySet());
         return data;
     }
 
