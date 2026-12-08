@@ -124,12 +124,22 @@ function createSwitch(text, isOn, toggle) {
 }
 createMenuButton();
 
+// BlueMap translates its menu, so look up the label of its "Info" entry in the active language.
+function infoButtonLabel() {
+    try {
+        const t = document.querySelector("#app")?.__vue_app__?.config.globalProperties.$t;
+        if (t) return t("info.button");
+    } catch (_) { }
+    return "Info";
+}
+
 setInterval(() => {
     const buttonList = document.querySelector(".side-menu .content")?.children.item(0);
     if (!buttonList) return;
 
     if (!Array.from(buttonList.children).some(el => el === button)) {
-        const infoButton = Array.from(buttonList.children).find(el => el.textContent.includes("Info"));
+        const infoLabel = infoButtonLabel();
+        const infoButton = Array.from(buttonList.children).find(el => el.textContent.trim() === infoLabel);
         if (infoButton && infoButton.nextSibling) {
             buttonList.insertBefore(button, infoButton.nextSibling);
         }
